@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  # Web Server (Reverse Proxy & Frontend)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: lmit_frontend
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # Backend (FastAPI)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lmit_backend
+    environment:
+      - MONGO_URL=mongodb://mongodb:27017
+      - DB_NAME=lmit_db
+      - JWT_SECRET=${JWT_SECRET:-super-secret-key-change-me}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@multiscalelab.edu}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+
+  # Database (MongoDB)
+  mongodb:
+    image: mongo:6.0
+    container_name: lmit_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+
+volumes:
+  mongodb_data:
